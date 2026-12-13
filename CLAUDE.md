@@ -12,3 +12,17 @@ PR を作成したら、レビューループを回す。開いている PR が�
 4. 修正すると決まった指摘をすべて修正し、ドキュメントだけの変更を除きテストが通ることを確かめ、まとめて1回で push して 1 に戻る。修正では解決できない理由でテストが通らないときは、push せずユーザーに確認する。
 
 **有意な指摘**: この PR の変更に関わる問題のうち、実際に起きる不具合、または保守や動作に実害があるもの。コードを読むか実行して成立を確かめられないものや、好みの問題は有意としない。
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in this repo's GitHub Issues via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels are used as-is (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
