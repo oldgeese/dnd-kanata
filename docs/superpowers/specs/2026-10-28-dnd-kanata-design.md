@@ -84,6 +84,13 @@ dnd-kanata は、元サイトのキャラクターデータを取り込んでコ
     importedAt: number
     updatedAt: number
 /users/{uid}/sheets/{sheetId}: true   自分のキャラクター一覧用インデックス
+/users/{uid}/sources/{sourceId}: sheetId
+                             元サイトの ID から自分のシートを引くインデックス。初回の取り込みでは
+                             シートを作る前にトランザクションでこのキーを確保し、同時に取り込んでも
+                             同じ sourceId のシートが 2 つできないようにする
+/rateLimits/{uid}/{key}: number
+                             取り込み・書き戻しを呼び出した時刻（ミリ秒）。直近 60 秒分だけを残し、
+                             トランザクションで件数を数えて回数制限に使う（11 章）
 ```
 
 - 項目名は元サイトのものをそのまま使う。書き戻し時の名前の変換を不要にするため。
@@ -163,10 +170,17 @@ dnd-kanata は、元サイトのキャラクターデータを取り込んでコ
 
 ## 12. セキュリティルール（Realtime Database）
 
-- `/sheets/{sheetId}`: 持ち主（`ownerUid == auth.uid`）は読み書きでき、`shared == true` なら誰でも読める。
-- `ownerUid` と `sourceId` は作成後に変更できない。シートの作成は Cloud Functions（Admin SDK）だけが行う。
+ルールの実体は `database.rules.json`。明示的に許可したパス以外は、読み書きともに禁止する。
+
+- `/sheets/{sheetId}` の読み取り: 持ち主（`ownerUid == auth.uid`）と、`shared == true` のときは誰でも（ログイン不要）。
+- `/sheets/{sheetId}` への持ち主の書き込みは、次の子ノードだけに限る。どれも削除はできない。
+  - `fields/{key}`: `schema/{key}` が存在する項目だけ。値は 10000 文字以内の文字列。
+  - `shared`: 真偽値。
+  - `updatedAt`: 現在時刻以前の数値。
+- `ownerUid`・`sourceId`・`schema`・`sourceLastUpdate`・`importedAt` と、シートの作成は Cloud Functions（Admin SDK）だけが行う。
 - `/sheets` 全体の一覧取得は禁止する。
 - `/users/{uid}` は本人だけが読める。書き込みは Cloud Functions だけが行う。
+- `/rateLimits` はクライアントから読み書きできない。Cloud Functions だけが使う。
 
 ## 13. テスト
 
