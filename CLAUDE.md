@@ -26,3 +26,7 @@ The five default triage labels are used as-is (`needs-triage`, `needs-info`, `re
 ### Domain docs
 
 Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+
+### Rules reference
+
+D&D のルールは SRD5J（SRD 5.1 日本語版）を参照する。ローカルの clone `~/ghq/github.com/paladin-nekohaus/SRD5J` を優先して読む。See `docs/agents/rules-reference.md`.
