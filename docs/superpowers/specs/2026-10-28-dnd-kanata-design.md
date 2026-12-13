@@ -60,12 +60,14 @@ dnd-kanata は、元サイトのキャラクターデータを取り込んでコ
 
 | ユニット | 責務 | 依存 |
 |---|---|---|
-| `rules/`（共有パッケージ） | `fields` から派生値を計算する純粋関数 | なし |
-| `functions/import` | 元サイトの取得・文字コード変換・フォーム解析・保存 | `rules/`（任意）、Firebase Admin |
-| `functions/writeBack` | 送信内容の組み立て・SJIS エンコード・POST・結果判定 | `rules/`、Firebase Admin |
-| `web/` | 一覧・シート画面・その場編集・自動保存・共有設定 | `rules/`、Firebase SDK |
+| `packages/core`（`@dnd-kanata/core`） | 派生値の計算（`derive.ts`）、フォームの解析（`parse.ts`）、キーのエスケープ（`keys.ts`）を行う純粋な TypeScript | なし |
+| `functions/src/source.ts` | 元サイトの ID の解釈、`INPUT_FORM.php` の取得と文字コード変換、`OUTPUT.php` への POST | なし |
+| `functions/src/importSheet.ts` | 取り込み（解析結果の保存、上書き確認） | `packages/core`、`source.ts`、`rateLimit.ts`、Firebase Admin |
+| `functions/src/writeBack.ts` | 書き戻し（送信内容の組み立て・CP932 エンコード・結果判定） | `packages/core`、`source.ts`、`rateLimit.ts`、Firebase Admin |
+| `functions/src/rateLimit.ts` | 取り込みと書き戻しの回数制限 | Firebase Admin |
+| `web/` | 一覧・シート画面・その場編集・自動保存・共有設定 | `packages/core`（`browser` エントリ）、Firebase SDK |
 
-`rules/` は画面と書き戻しの両方で同じコードを使う。
+`packages/core` は画面と Cloud Functions の両方で同じコードを使う。画面からはフォームの解析（HTML パーサー）を除いた `@dnd-kanata/core/browser` を読み込む。
 
 ## 5. データモデル（Realtime Database）
 
@@ -85,7 +87,7 @@ dnd-kanata は、元サイトのキャラクターデータを取り込んでコ
 ```
 
 - 項目名は元サイトのものをそのまま使う。書き戻し時の名前の変換を不要にするため。
-- 値はすべて文字列で保持する（元フォームの値をそのまま往復させるため）。数値として扱うのは `rules/` の中だけとする。
+- 値はすべて文字列で保持する（元フォームの値をそのまま往復させるため）。計算のために数値として読むことはあっても、保存する値は文字列のままにする。
 - 派生値は保存せず、表示時と書き戻し時に計算する。
 - 元サイトの項目名に Realtime Database のキーで使えない文字（`. $ # [ ] /`）が含まれる場合は、取り込み時に可逆なエスケープをかける（実装時に実データで確認する）。
 
@@ -136,11 +138,11 @@ dnd-kanata は、元サイトのキャラクターデータを取り込んでコ
 2. 書き戻す直前に `INPUT_FORM.php` を取得し、現在の項目名を `schema` と比べる。取り込み時になかった項目がある場合は中止し、警告を返す（元サイトの仕様変更で値を消さないため）。
    また、元サイトの `last_update` が `sourceLastUpdate` と異なる場合（取り込み後に元サイトで編集された場合）は、利用者が上書きを確認したときだけ続行する。
    CP932 で表せない文字（絵文字など）を含む項目がある場合は中止し、該当する項目を返す。
-3. `fields` と `rules/` で計算した派生値を合わせ、元サイトと同じ項目名で CP932 にエンコードし、`OUTPUT.php?ID={id}` に POST する。
+3. `fields` と `packages/core` で計算した派生値を合わせ、元サイトと同じ項目名で CP932 にエンコードし、`OUTPUT.php?ID={id}` に POST する。
 4. 返ってきた画面から、成功・パスワード違い・その他のエラーを判定して返す。
 5. パスワードはログにも残さない。
 
-## 9. 自動計算（`rules/`）
+## 9. 自動計算（`packages/core` の `derive.ts`）
 
 - 入力は `fields`、出力は派生値の一覧（項目名 → 値と内訳）。
 - 対象: 元サイトの `dddb5e.js` で計算されている範囲（`calc_all()`・`CGP()`・`divideChange()` が書き込む項目）。具体的には能力値修正値、習熟ボーナス、セーヴ、技能、受動知覚、AC、イニシアチブ、移動速度、所持金と所持品の重量、能力値購入の残りポイント。
@@ -168,7 +170,7 @@ dnd-kanata は、元サイトのキャラクターデータを取り込んでコ
 
 ## 13. テスト
 
-- `rules/`: 元サイトの `dddb5e.js` を jsdom 上で実データのフォームに対して実行した結果と、自前の計算結果が一致することを Vitest で確かめる（入力値を変えた多数のケースで比較する）。基準データには ID 54555 を使う。元サイトの HTML と JS はリポジトリに含めず、テスト前に取得スクリプトでダウンロードする。
+- 派生値の計算（`packages/core`）: 元サイトの `dddb5e.js` を jsdom 上で実データのフォームに対して実行した結果と、自前の計算結果が一致することを Vitest で確かめる（入力値を変えた多数のケースで比較する）。基準データには ID 54555 を使う。元サイトの HTML と JS はリポジトリに含めず、テスト前に取得スクリプトでダウンロードする。
 - 取り込みの解析: 保存しておいた Shift_JIS の HTML から、正しく項目を取り出せることを確かめる。
 - 書き戻し: POST する本文（項目名・値・CP932 エンコード）を確かめる。元サイトへの実送信は、自分のテスト用キャラクターに対してだけ手動で行う。
 - セキュリティルール: Firebase Emulator で確かめる。
