@@ -1,5 +1,7 @@
 # dnd-kanata Implementation Plan
 
+> **歴史的記録（完了済み）:** この計画はすべて実装済みで、以後は更新しない。現在の構成や仕様とは異なる箇所がある。実行し直さないこと。現在の方針は設計書、新しい設計判断は `docs/adr/` を参照する。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 元サイト（dndjp.sakura.ne.jp）の D&D 5版キャラクターを取り込み、1画面で表示とその場編集（自動保存）ができ、必要なときだけ手動で書き戻せる Web アプリを作る。
